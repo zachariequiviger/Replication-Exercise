@@ -1,0 +1,776 @@
+---
+output:
+  pdf_document:
+    latex_engine: pdflatex
+fontsize: 11pt
+geometry: margin=1in
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{float}
+  - \setlength{\parindent}{0pt}
+urlcolor: blue
+linkcolor: blue
+knit: |
+  (function(inputFile, encoding) {
+    rmarkdown::render(
+      inputFile,
+      encoding = encoding,
+      output_dir = normalizePath(file.path(dirname(inputFile), "../Paper")),
+      output_file = "Replication Exercise.pdf"
+    )
+  })
+---
+
+\begin{center}
+{\LARGE\bfseries Replication and Extension: Are You My Mentor?\par}
+\vspace{0.2cm}
+
+Kalla, J., Rosenbluth, F., and Teele, D.L. 2018.
+Are You My Mentor? A Field Experiment on Gender, Ethnicity,
+and Political Self-Starters. \textit{The Journal of Politics},
+80(1), 337–341.
+
+{\itshape Zacharie Quiviger\par}
+\vspace{-0.2cm}
+{December 22, 2026\par}
+\end{center}
+
+\vspace{0.1cm}
+
+```{r main-findings, include=FALSE, cache=TRUE}
+
+### REPLICATION OF THE MAIN RESULTS
+
+data <- read.csv("../Data/data.csv")
+library(fixest)
+
+# raw means
+
+size_male <- length(data$id) - sum(data$treat)
+size_female <- sum(data$treat)
+
+reply_male <- mean(data$email_received[data$treat == 0])
+reply_female <- mean(data$email_received[data$treat == 1])
+
+meaningful_male <- mean(data$real_content[data$treat == 0])
+meaningful_female <- mean(data$real_content[data$treat == 1])
+  
+praise_male <- mean(data$praises[data$treat == 0])
+praise_female <- mean(data$praises[data$treat == 1])
+
+help_male <- mean(data$offers_help[data$treat == 0])
+help_female <- mean(data$offers_help[data$treat == 1])
+
+warning_male <- mean(data$warnings[data$treat == 0])
+warning_female <- mean(data$warnings[data$treat == 1])
+
+advice_male <- mean(data$any_advice[data$treat == 0])
+advice_female <- mean(data$any_advice[data$treat == 1])
+
+word_male <- mean(data$log_count[data$treat == 0])
+word_female <- mean(data$log_count[data$treat == 1])
+
+character_male <- mean(data$character[data$treat == 0])
+character_female <- mean(data$character[data$treat == 1])
+
+# clustered p-values
+
+reply_model <- feols(email_received ~ treat | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+reply_p <- pvalue(reply_model)["treat"]
+
+meaningful_model <- feols(real_content ~ treat | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+meaningful_p <- pvalue(meaningful_model)["treat"]
+
+praise_model <- feols(praises ~ treat | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+praise_p <- pvalue(praise_model)["treat"]
+
+help_model <- feols(offers_help ~ treat | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+help_p <- pvalue(help_model)["treat"]
+
+warning_model <- feols(warnings ~ treat | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+warning_p <- pvalue(warning_model)["treat"]
+
+advice_model <- feols(any_advice ~ treat | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+advice_p <- pvalue(advice_model)["treat"]
+
+word_model <- feols(log_count ~ treat | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+word_p <- pvalue(word_model)["treat"]
+
+character_model <- feols(character ~ treat | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+character_p <- pvalue(character_model)["treat"]
+  
+```
+
+```{r trimmed-bounds, include=FALSE, cache=TRUE}
+
+### TRIMMED BOUNDS
+
+# differential attrition
+
+reply_diff <- reply_female - reply_male
+proportion <- reply_diff/reply_female
+
+# trimmed bounds on differences
+
+# meaningful response
+
+meaningful_male_point <- mean(data$real_content[data$treat == 0 & data$email_received == 1])
+meaningful_female_point <- mean(data$real_content[data$treat == 1 & data$email_received == 1])
+meaningful_lower_female <- max((meaningful_female_point - proportion)/(1 - proportion),0)
+meaningful_upper_female <- min(meaningful_female_point/(1- proportion), 1)
+
+# praise
+
+praise_male_point <- mean(data$praises[data$treat == 0 & data$email_received == 1])
+praise_female_point <- mean(data$praises[data$treat == 1 & data$email_received == 1])
+praise_lower_female <- max((praise_female_point - proportion)/(1 - proportion), 0)
+praise_upper_female <- min(praise_female_point/(1- proportion), 1)
+
+# offers help
+
+help_male_point <- mean(data$offers_help[data$treat == 0 & data$email_received == 1])
+help_female_point <- mean(data$offers_help[data$treat == 1 & data$email_received == 1])
+help_lower_female <- max((help_female_point - proportion)/(1 - proportion), 0)
+help_upper_female <- min(help_female_point/(1- proportion), 1)
+
+# warning
+
+warning_male_point <- mean(data$warnings[data$treat == 0 & data$email_received == 1])
+warning_female_point <- mean(data$warnings[data$treat == 1 & data$email_received == 1])
+warning_lower_female <- max((warning_female_point - proportion)/(1 - proportion), 0)
+warning_upper_female <- min(warning_female_point/(1- proportion), 1)
+
+# offers advice
+
+advice_male_point <- mean(data$any_advice[data$treat == 0 & data$email_received == 1])
+advice_female_point <- mean(data$any_advice[data$treat == 1 & data$email_received == 1])
+advice_lower_female <- max((advice_female_point - proportion)/(1 - proportion), 0)
+advice_upper_female <- min(advice_female_point/(1- proportion), 1)
+
+# log word count
+
+kept <- round(length(data$log_count[data$treat == 1 & data$email_received == 1])*(1 - proportion))
+
+word_male_point <- mean(data$log_count[data$treat == 0 & data$email_received == 1])
+word_female_point <- mean(data$log_count[data$treat == 1 & data$email_received == 1])
+word_female_sorted <- sort(data$log_count[data$treat == 1 & data$email_received == 1])
+word_lower_female <- mean(head(word_female_sorted, kept))
+word_upper_female <- mean(tail(word_female_sorted, kept))
+
+# character count
+
+character_male_point <- mean(data$character[data$treat == 0 & data$email_received == 1])
+character_female_point <- mean(data$character[data$treat == 1 & data$email_received == 1])
+character_female_sorted <- sort(data$character[data$treat == 1 & data$email_received == 1])
+character_lower_female <- mean(head(character_female_sorted, kept))
+character_upper_female <- mean(tail(character_female_sorted, kept))
+
+```
+
+```{r covariate-adjustments, include=FALSE, cache=TRUE}
+
+### COVARIATE ADJUSTMENTS
+
+reply_model_adj <- feols(email_received ~ treat + local + democrat + republican + white | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+reply_p_adj <- pvalue(reply_model_adj)["treat"]
+
+meaningful_model_adj <- feols(real_content ~ treat + local + democrat + republican + white | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+meaningful_p_adj <- pvalue(meaningful_model_adj)["treat"]
+
+praise_model_adj <- feols(praises ~ treat + local + democrat + republican + white | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+praise_p_adj <- pvalue(praise_model_adj)["treat"]
+
+help_model_adj <- feols(offers_help ~ treat + local + democrat + republican + white | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+help_p_adj <- pvalue(help_model_adj)["treat"]
+
+warning_model_adj <- feols(warnings ~ treat + local + democrat + republican + white | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+warning_p_adj <- pvalue(warning_model_adj)["treat"]
+
+advice_model_adj <- feols(any_advice ~ treat + local + democrat + republican + white | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+advice_p_adj <- pvalue(advice_model_adj)["treat"]
+
+word_model_adj <- feols(log_count ~ treat + local + democrat + republican + white | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+word_p_adj <- pvalue(word_model_adj)["treat"]
+
+character_model_adj <- feols(character ~ treat + local + democrat + republican + white | strata,
+                     data = data,
+                     cluster = ~email_cluster)
+
+character_p_adj <- pvalue(character_model_adj)["treat"]
+
+# initial ATE estimates
+
+reply_ATE <- coef(reply_model)["treat"]
+meaningful_ATE <- coef(meaningful_model)["treat"]
+praise_ATE <- coef(praise_model)["treat"]
+help_ATE <- coef(help_model)["treat"]
+warning_ATE <- coef(warning_model)["treat"]
+advice_ATE <- coef(advice_model)["treat"]
+word_ATE <- coef(word_model)["treat"]
+character_ATE <- coef(character_model)["treat"]
+
+# adjusted ATE estimates
+
+reply_ATE_adj <- coef(reply_model_adj)["treat"]
+meaningful_ATE_adj <- coef(meaningful_model_adj)["treat"]
+praise_ATE_adj <- coef(praise_model_adj)["treat"]
+help_ATE_adj <- coef(help_model_adj)["treat"]
+warning_ATE_adj <- coef(warning_model_adj)["treat"]
+advice_ATE_adj <- coef(advice_model_adj)["treat"]
+word_ATE_adj <- coef(word_model_adj)["treat"]
+character_ATE_adj <- coef(character_model_adj)["treat"]
+```
+
+```{r randomization-inference, include=FALSE, cache=TRUE}
+
+# RANDOMIZATION INFERENCE FOR NON-BINARY OUTCOMES
+
+set.seed(2026)
+draws <- 100000
+
+blocks <- split(seq_len(nrow(data)), data$strata)
+
+# using FWL
+
+word_dm <- data$log_count -
+  ave(data$log_count, data$strata)
+
+character_dm <- data$character -
+  ave(data$character, data$strata)
+
+treat_dm <- data$treat -
+  ave(data$treat, data$strata)
+
+denominator <- sum(treat_dm^2)
+
+word_RI <- numeric(draws)
+character_RI <- numeric(draws)
+
+for (i in seq_len(draws)) {
+
+  treat_perm <- data$treat
+
+  for (idx in blocks) {
+    treat_perm[idx] <- sample(data$treat[idx])
+  }
+
+  word_RI[i] <- sum(treat_perm * word_dm) / denominator
+
+  character_RI[i] <- sum(treat_perm * character_dm) / denominator
+}
+
+# comparing p-values
+
+word_p_RI <- (1 + sum(abs(word_RI) >= abs(word_ATE))) / (draws + 1)
+
+character_p_RI <- (1 + sum(abs(character_RI) >= abs(character_ATE))) / (draws + 1)
+
+```
+
+```{r heterogeneity, include=FALSE, cache=TRUE}
+
+### HETEROGENEOUS TREATMENT EFFECTS
+
+data$male <- 1 - data$female
+
+# replication of CATEs
+
+reply_model_male <- feols(email_received ~ treat | strata,
+                         data = data[data$male == 1, ],
+                         cluster = ~email_cluster)
+
+reply_model_female <- feols(email_received ~ treat | strata,
+                           data = data[data$male == 0, ],
+                           cluster = ~email_cluster)
+
+word_model_male <- feols(log_count ~ treat | strata,
+                        data = data[data$male == 1, ],
+                        cluster = ~email_cluster)
+
+word_model_female <- feols(log_count ~ treat | strata,
+                          data = data[data$male == 0, ],
+                          cluster = ~email_cluster)
+
+character_model_male <- feols(character ~ treat | strata,
+                             data = data[data$male == 1, ],
+                             cluster = ~email_cluster)
+
+character_model_female <- feols(character ~ treat | strata,
+                               data = data[data$male == 0, ],
+                               cluster = ~email_cluster)
+
+reply_CATE_male <- coef(reply_model_male)["treat"]
+reply_CATE_female <- coef(reply_model_female)["treat"]
+
+word_CATE_male <- coef(word_model_male)["treat"]
+word_CATE_female <- coef(word_model_female)["treat"]
+
+character_CATE_male <- coef(character_model_male)["treat"]
+character_CATE_female <- coef(character_model_female)["treat"]
+
+reply_p_male <- pvalue(reply_model_male)["treat"]
+reply_p_female <- pvalue(reply_model_female)["treat"]
+
+word_p_male <- pvalue(word_model_male)["treat"]
+word_p_female <- pvalue(word_model_female)["treat"]
+
+character_p_male <- pvalue(character_model_male)["treat"]
+character_p_female <- pvalue(character_model_female)["treat"]
+
+# heterogenous effects
+
+reply_model_het <- feols(
+  email_received ~ treat + treat:male | strata,
+  data = data,
+  cluster = ~email_cluster
+)
+
+reply_p_het <- pvalue(reply_model_het)["treat:male"]
+reply_coef_het <- coef(reply_model_het)["treat:male"]
+
+word_model_het <- feols(
+  log_count ~ treat + treat:male | strata,
+  data = data,
+  cluster = ~email_cluster
+)
+
+word_p_het <- pvalue(word_model_het)["treat:male"]
+word_coef_het <- coef(word_model_het)["treat:male"]
+
+character_model_het <- feols(
+  character ~ treat + treat:male | strata,
+  data = data,
+  cluster = ~email_cluster
+)
+
+character_p_het <- pvalue(character_model_het)["treat:male"]
+character_coef_het <- coef(character_model_het)["treat:male"]
+
+```
+
+In the article Are You My Mentor? A Field Experiment on Gender, Ethnicity, and Political Self-Starters, Kalla et al. (2018) report findings from an experiment in which they sent emails to local and state public officials in the United States seeking advice on becoming a politician. The article and supplementary material are available [here](https://www.journals.uchicago.edu/doi/full/10.1086/693984) while the replication package is available [here](https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/URHLUO). Generally, the authors find no evidence that female senders were less likely to receive replies or substantive responses. In this exercise, I first replicate the authors' main findings and further extend their analysis in four ways. First, I use randomization inference to test the sharp null hypothesis of no individual effect of being assigned to a female sender on the length of replies and find strong evidence to reject it. Second, I introduce covariate adjustments in the authors' analysis and find no substantial gains in precision. Third, I compute trimmed bounds on all seven secondary outcomes under the (strong) assumption of monotonicity and show that these bounds all include zero average effects of gender for always-responders. Finally, I formally test for heterogeneous effects between male and female public officials for three outcomes and find no statistically significant differences for these outcomes.
+
+\vspace{0.5cm}
+
+\textbf{Replication of the main findings}
+
+In Table 1 in the article, Kalla et al. report the raw means for male and female senders for their eight outcomes: (1) received reply, (2) meaningful response, (3) praised, (4) offer to help, (5) warned against running, (6) substantive advice, (7) log word count, and (8) number of characters. The authors additionally report the p-values for treatment status (i.e., female sender) from OLS regressions with strata fixed effects (i.e., the intersection of state and gender of public officials) with cluster-robust standard errors (i.e., with clusters defined by the email account of the sender).
+
+\renewcommand{\arraystretch}{1.3}
+
+```{r replication-table, echo=FALSE, results="asis"}
+
+### GRAPHING OUTCOMES AND MAKING TABLES
+
+replication_table <- data.frame(
+  Outcome = c(
+    "Emails sent (N)",
+    "Received reply",
+    "Meaningful response",
+    "Praised",
+    "Offer to help",
+    "Warned against running",
+    "Substantive advice",
+    "Log word count",
+    "Character count"
+  ),
+
+  Male = c(
+    size_male,
+    sprintf("%.1f%%", 100 * c(reply_male, meaningful_male,
+      praise_male, help_male, warning_male, advice_male)),
+    sprintf("%.1f", word_male),
+    sprintf("%.1f", character_male)
+  ),
+
+  Female = c(
+    size_female,
+    sprintf("%.1f%%", 100 * c(reply_female, meaningful_female,
+      praise_female, help_female, warning_female, advice_female)),
+    sprintf("%.1f", word_female),
+    sprintf("%.1f", character_female)
+  ),
+
+  P_value = c(
+    "",
+    sprintf("%.3f", c(reply_p, meaningful_p, praise_p, help_p,
+      warning_p, advice_p, word_p, character_p))
+  )
+)
+
+knitr::kable(
+  replication_table,
+  format = "latex",
+  booktabs = TRUE,
+  position = "H",
+  linesep = "",
+  col.names = c("Outcome", "Male sender", "Female sender", "p-value"),
+  align = c("l", "r", "r", "r"),
+  caption = "Replication of Kalla et al. (2018), Table 1."
+)
+
+```
+
+\renewcommand{\arraystretch}{1}
+
+Table \ref{tab:replication-table} above reproduces the authors' main results, using the same approach. The replication exercise yields identical raw means for all outcomes and nearly identical p-values, confirming the article's central findings. Across all outcomes, there is no evidence of discrimination against female senders by public officials.
+
+\vspace{0.5cm}
+
+\textbf{Randomization inference}
+
+Interestingly, for the two outcomes measuring the length of responses (i.e., log word and character counts), Kalla et al. find some evidence that female senders may receive longer replies on average than male senders (Table \ref{tab:replication-table}). Note that the authors code non-replies as $\log(1)$ and $0$ respectively for these outcomes (see below for further discussion). I use randomization inference to conduct a two-sided test of the sharp null hypothesis that sender assignment---primarily operating through gender per the authors' account---has no individual effect on the outcomes measuring reply length. For both hypotheses, the test statistics are estimated average treatment effects computed from the OLS regressions with strata fixed effects. To simulate 100,000 ATE estimates per test, I approximate the authors' random assignment procedure by permuting assignment within gender-state strata, preserving the number of treated units in each stratum.
+
+\renewcommand{\arraystretch}{1.3}
+
+```{r ri-table, echo=FALSE, results="asis"}
+
+ri_table <- data.frame(
+  Outcome = c("Log word count", "Character count"),
+  ATE = sprintf("%.2f", c(word_ATE, character_ATE)),
+  P_RI = sprintf("%.3f", c(word_p_RI, character_p_RI))
+)
+
+knitr::kable(
+  ri_table,
+  format = "latex",
+  booktabs = TRUE,
+  position = "H",
+  linesep = "",
+  col.names = c("Outcome", "Estimated ATE", "Randomization inference p-value"),
+  align = c("l", "r", "r"),
+  caption = "Randomization inference tests of the sharp null for reply length outcomes."
+)
+
+```
+
+\renewcommand{\arraystretch}{1}
+
+```{r ri-distributions, echo=FALSE, fig.width=6.5, fig.height=3.4, fig.pos="H", fig.cap="Randomization distributions under the sharp null hypotheses.\\label{fig:ri-results}"}
+
+par(mfrow = c(1, 2),
+    mar = c(4, 3.8, 3.5, 0.8),
+    mgp = c(2.3, 0.7, 0))
+
+plot_RI <- function(simulated, observed, p, title) {
+
+  cutoff <- abs(observed)
+
+  breaks <- sort(unique(c(
+    pretty(range(c(simulated, -cutoff, cutoff)), n = 40),
+    -cutoff, cutoff
+  )))
+
+  h <- hist(simulated, breaks = breaks, plot = FALSE)
+
+  colors <- ifelse(abs(h$mids) >= cutoff,
+                   "firebrick", "lightgray")
+
+  plot(h,
+       freq = FALSE,
+       col = colors,
+       border = "white",
+       main = title,
+       xlab = "",
+       ylab = "Density",
+       cex.main = 0.85,
+       cex.lab = 0.85,
+       cex.axis = 0.8)
+
+  abline(v = c(-cutoff, cutoff),
+         col = "firebrick",
+         lwd = 1.5,
+         lty = 2)
+}
+
+plot_RI(
+  word_RI, word_ATE, word_p_RI,
+  "a) Simulated distribution of\nATEs for log word count"
+)
+
+plot_RI(
+  character_RI, character_ATE, character_p_RI,
+  "b) Simulated distribution of\nATEs for character count"
+)
+
+par(mfrow = c(1, 1))
+
+```
+
+Table \ref{tab:ri-table} and Figure \ref{fig:ri-results} report the results from the randomization inference procedures. For both reply length outcomes, there is strong evidence (i.e., significance at the 5% level) in favor of rejecting the sharp null hypotheses of no individual effects of sender assignment. Notice that these p-values are substantially different from the p-values reported in Table \ref{tab:replication-table}. First, these randomization inference tests evaluate \textit{sharp} null hypotheses instead of hypotheses of zero average treatment effects. In other words, the results above are not incompatible with the authors'. Second, the authors' reported p-values rely on cluster-robust standard errors. In the experiment, clusters are defined by the email accounts of the senders (that is, every email account is used to send between 74 and 98 emails). Randomization inference, however, does not rely on any assumption of independence of potential outcomes under the sharp null hypotheses. The tests above are thus valid \textit{if} the authors' random assignment was indeed conducted at the unit level within gender-state strata (and email accounts were only matched subsequently to public officials conditional on their treatment assignment). The precise email-account allocation procedure is not fully documented in either the article or the supplementary material, but the authors indeed describe random assignment as occurring within gender-state strata.
+
+\vspace{0.5cm}
+
+\textbf{Covariate adjustments}
+
+In the article, Kalla et al. report their main results from the simple regressions of outcomes on treatment status and strata fixed effects with cluster-robust standard errors (i.e., $Y_i = \alpha + \tau D_i + \boldsymbol{\lambda}^{\top}\mathbf{S}_i + \mu_i$). However, four covariates available in the data set were both measured pre-treatment and could plausibly predict outcomes: (1) whether the public official works at the local level (as opposed to the state level), (2) whether the public official is white, (3) whether the public official is a Democrat, and (4) whether the public official is a Republican. To investigate whether precision gains can be obtained through covariate adjustments, I estimated an augmented model with these four covariates (i.e., $Y_i = \alpha + \tau D_i + \boldsymbol{\lambda}^{\top}\mathbf{S}_i + \boldsymbol{\beta}^{\top}\mathbf{X}_i + \mu_i$).
+
+\renewcommand{\arraystretch}{1.3}
+
+```{r covariate-table, echo=FALSE, results="asis"}
+
+covariate_table <- data.frame(
+  Outcome = c(
+    "Received reply",
+    "Meaningful response",
+    "Praised",
+    "Offer to help",
+    "Warned against running",
+    "Substantive advice",
+    "Log word count",
+    "Character count"
+  ),
+
+  ATE_original = c(
+    sprintf("%.3f", c(reply_ATE, meaningful_ATE, praise_ATE,
+      help_ATE, warning_ATE, advice_ATE, word_ATE)),
+    sprintf("%.3f", character_ATE)
+  ),
+
+  ATE_adjusted = c(
+    sprintf("%.3f", c(reply_ATE_adj, meaningful_ATE_adj, praise_ATE_adj,
+      help_ATE_adj, warning_ATE_adj, advice_ATE_adj, word_ATE_adj)),
+    sprintf("%.3f", character_ATE_adj)
+  ),
+
+  P_original = sprintf("%.3f", c(
+    reply_p, meaningful_p, praise_p, help_p,
+    warning_p, advice_p, word_p, character_p
+  )),
+
+  P_adjusted = sprintf("%.3f", c(
+    reply_p_adj, meaningful_p_adj, praise_p_adj, help_p_adj,
+    warning_p_adj, advice_p_adj, word_p_adj, character_p_adj
+  ))
+)
+
+knitr::kable(
+  covariate_table,
+  format = "latex",
+  booktabs = TRUE,
+  position = "H",
+  linesep = "",
+  col.names = c("Outcome", "ATE (unadj.)", "ATE (adj.)",
+                "p-value (unadj.)", "p-value (adj.)"),
+  align = c("l", "r", "r", "r", "r"),
+  caption = "Estimated treatment effects with and without covariate adjustment."
+)
+
+```
+
+\renewcommand{\arraystretch}{1}
+
+Table \ref{tab:covariate-table} above reports the unadjusted and adjusted average treatment effect estimates as well as their p-values obtained through the OLS regressions with cluster-robust standard errors. First, the ATE pairs are nearly identical for all outcomes. Second, the precision gains are minimal for all treatment effect coefficients estimated, suggesting that additional covariates have little predictive power in explaining outcomes. Third, the authors already report good balance on observed covariates in Table A1 of the supplementary materials. All in all, this exercise reveals that covariate adjustment adds little to the analysis.
+
+\newpage
+
+\textbf{Trimmed bounds for secondary outcomes}
+
+For all secondary outcomes (i.e., outcomes other than receiving a reply), the authors code non-replies as zeros rather than as missing. For example, a non-reply is coded as not offering help and as having a zero character count. Accordingly, the secondary results reported are unconditional treatment effects---they are not conditioned on having actually received a reply. To investigate \textit{conditional} average treatment effects, I approach non-replies as attrition for all secondary outcomes and compute trimmed bounds for female senders. The trimmed bounds rely on the strong assumption of monotonicity: all public officials are assumed to either be never-responders, always-responders, or if-treated-responders. This may be unrealistic: it seems plausible that some public officials would only reply to male senders. Additionally, note that the bounds presented below apply to the mean potential outcomes under treatment among always-responding public officials.
+
+\renewcommand{\arraystretch}{1.3}
+
+```{r trimmed-bounds-table, echo=FALSE, results="asis"}
+
+format_bounds <- function(x) {
+  c(sprintf("%.1f%%", 100 * x[1:5]),
+    sprintf("%.2f", x[6]),
+    sprintf("%.1f", x[7]))
+}
+
+bounds_table <- data.frame(
+  Outcome = c(
+    "Meaningful response",
+    "Praised",
+    "Offer to help",
+    "Warned against running",
+    "Substantive advice",
+    "Log word count",
+    "Character count"
+  ),
+
+  Male = format_bounds(c(
+    meaningful_male_point,
+    praise_male_point,
+    help_male_point,
+    warning_male_point,
+    advice_male_point,
+    word_male_point,
+    character_male_point
+  )),
+
+  Female_lower = format_bounds(c(
+    meaningful_lower_female,
+    praise_lower_female,
+    help_lower_female,
+    warning_lower_female,
+    advice_lower_female,
+    word_lower_female,
+    character_lower_female
+  )),
+
+  Female_upper = format_bounds(c(
+    meaningful_upper_female,
+    praise_upper_female,
+    help_upper_female,
+    warning_upper_female,
+    advice_upper_female,
+    word_upper_female,
+    character_upper_female
+  ))
+)
+
+knitr::kable(
+  bounds_table,
+  format = "latex",
+  booktabs = TRUE,
+  position = "H",
+  linesep = "",
+  col.names = c("Outcome", "Male sender",
+                "Female sender (lower)", "Female sender (upper)"),
+  align = c("l", "r", "r", "r"),
+  caption = "Trimmed bounds on mean outcomes among always-responders for all secondary outcomes."
+)
+
+```
+
+Table \ref{tab:trimmed-bounds-table} reports the trimmed bounds on mean outcomes among always-responders under the assumption of monotonicity for all secondary outcomes. All bounded possible mean outcome regions for female senders include the mean outcomes for male senders. Thus, the data do not allow us to rule out zero average treatment effects for any secondary outcome among always-responders. This method is conservative because the trimmed bounds reflect extreme scenarios under which if-treated-responders sit at the very tails of the distributions of treated secondary outcomes. Additionally, in this case, they do not provide evidence against the authors' central conclusion of no evidence of discrimination against female senders in email replies.
+
+\renewcommand{\arraystretch}{1}
+
+\vspace{0.5cm}
+
+\textbf{Heterogeneous effects for male and female public officials}
+
+Kalla et al. claim that \`\`emails sent to male legislators drive most of the increased response rate to female students'' (p. 340). In Table A4, the authors reproduce their main analysis within the subsets of male and female public officials. Indeed, the authors find that the estimated conditional average treatment effects for receiving a reply, log word count, and character count are statistically significant at the 10% level in the male public official subset but not in the female public official subset. To reproduce these three results, I once again follow the authors' lead and run OLS regressions with strata fixed effects and cluster-robust standard errors (i.e., $Y_i = \alpha + \tau D_i + \boldsymbol{\lambda}^{\top}\mathbf{S}_i + \mu_i$). I report the estimated conditional average treatment effects and p-values for the two subsets. These p-values, reported in Table \ref{tab:heterogeneity-table}, are nearly identical to the findings in Table A4.
+
+\newpage
+
+On the other hand, this approach does not formally test whether the two CATEs differ for each outcome. To formally investigate heterogeneous treatment effects conditional on the gender of public officials, I estimate the following model: $Y_i = \alpha + \tau D_i + \boldsymbol{\lambda}^{\top}\mathbf{S}_i + \delta(D_i \times M_i) + \mu_i$. $M_i$ is an indicator variable taking the value of one for male public officials. $\delta$ is the difference in CATEs for male public officials relative to female public officials. Note that the formula does not require a stand-alone regressor for the gender of public officials since this term is already captured by the gender-state strata fixed effects. I report the p-values on the interaction coefficients using cluster-robust standard errors since conducting randomization inference under the assumption of constant treatment effects would lead to using negative (i.e., impossible) imputed potential outcomes. Large proportions of the observed data sit at zero for all three outcomes (as discussed above).
+
+\vspace{0.2cm}
+
+As reported in Table \ref{tab:heterogeneity-table}, the evidence is not strong enough to conclude that the CATEs for male public officials are different than for female public officials for receiving a reply, log word count, and character count. The authors are correct that their findings seem driven by male officials \textit{in the realized assignment}. However, heterogeneous treatment effects are exacting to conclusively identify. In this case, the observed differences between estimated CATEs are not statistically distinguishable from zero.
+
+\renewcommand{\arraystretch}{1.3}
+
+```{r heterogeneity-table, echo=FALSE, results="asis"}
+
+heterogeneity_table <- data.frame(
+  Outcome = c(
+    "Received reply",
+    "Log word count",
+    "Character count"
+  ),
+
+  Male_CATE = sprintf("%.2f", c(
+    reply_CATE_male,
+    word_CATE_male,
+    character_CATE_male
+  )),
+
+  Male_p = sprintf("%.2f", c(
+    reply_p_male,
+    word_p_male,
+    character_p_male
+  )),
+
+  Female_CATE = sprintf("%.2f", c(
+    reply_CATE_female,
+    word_CATE_female,
+    character_CATE_female
+  )),
+
+  Female_p = sprintf("%.2f", c(
+    reply_p_female,
+    word_p_female,
+    character_p_female
+  )),
+
+  Difference = sprintf("%.2f", c(
+    coef(reply_model_het)["treat:male"],
+    coef(word_model_het)["treat:male"],
+    coef(character_model_het)["treat:male"]
+  )),
+
+  Difference_p = sprintf("%.2f", c(
+    reply_p_het,
+    word_p_het,
+    character_p_het
+  ))
+)
+
+knitr::kable(
+  heterogeneity_table,
+  format = "latex",
+  booktabs = TRUE,
+  position = "H",
+  linesep = "",
+  col.names = c("Outcome", "Male off. CATE", "p-value",
+                "Fem. off. CATE", "p-value",
+                "Difference", "p-value"),
+  align = c("l", "r", "r", "r", "r", "r", "r"),
+  caption = "Treatment effects subsetted by recipient gender."
+)
+
+```
+
+\renewcommand{\arraystretch}{1}
+
+\textbf{Conclusion}
+
+In this brief paper, I replicated the main findings in Kalla et al. (2018) and pursued four extensions. First, I found strong evidence against the sharp null hypothesis of zero individual treatment effects for both reply length outcomes using randomization inference. Second, I obtained minimal precision gains by adjusting the authors' analysis using covariates. Third, I computed trimmed bounds on the treated raw means, conditional on replies, for all secondary outcomes and concluded that these bounds did not allow us to rule out that the conditional mean outcomes are equal between male and female senders among always-responding officials. Fourth, I found no statistically significant heterogeneity in CATEs between male and female public officials for the three outcomes for which the CATEs are statistically significant in the former but not the latter subset.
+
+\newpage
+
+\textbf{Appendix: Replication and extension code}
+
+\footnotesize
+
+```{r, ref.label=knitr::all_labels(), echo=TRUE, eval=FALSE, include=TRUE, cache=FALSE}
+```
